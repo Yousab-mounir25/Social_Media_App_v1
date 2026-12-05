@@ -6,7 +6,7 @@ import { PrivacyEnum, ReactionEnum } from "../enum/post.enum.js";
 
 
 export interface IPost {
-        folderId:Number,
+        folderId:String,
         content:string,
         attachments:string[],
         mentions?:mongoose.Types.ObjectId[] | IUser[],

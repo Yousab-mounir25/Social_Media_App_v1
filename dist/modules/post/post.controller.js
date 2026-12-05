@@ -46,14 +46,28 @@ const multer_middleware_js_1 = require("../../middleware/multer.middleware.js");
 const index_js_1 = require("../../common/utils/index.js");
 const multer_enum_js_1 = require("../../common/enum/multer.enum.js");
 const router = (0, express_1.Router)();
+router.patch('/:postId', (0, authentication_middleware_js_1.authentication)(), (0, multer_middleware_js_1.uploadMiddleware)({
+    multerMiddleware: (0, index_js_1.localFileUpload)({ storageApproach: multer_enum_js_1.StorageApproachEnum.DISK }).array("attachments", 3),
+    validation: index_js_1.fileValidation.image,
+    customPath: "Post",
+    isRequired: false
+}), (0, validation_middleware_js_1.validation)(validators.updatePost), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
+    console.log({ data: req.validate.body });
+    const post = await post_service_js_1.default.update(req.params, req.validate.body, req.user, req.files);
+    return { data: post };
+}));
 router.post('/', (0, authentication_middleware_js_1.authentication)(), (0, multer_middleware_js_1.uploadMiddleware)({
-    multerMiddleware: (0, index_js_1.localFileUpload)({ storageApproach: multer_enum_js_1.StorageApproachEnum.DISK }).single("attachments"),
+    multerMiddleware: (0, index_js_1.localFileUpload)({ storageApproach: multer_enum_js_1.StorageApproachEnum.DISK }).array("attachments", 3),
     validation: index_js_1.fileValidation.image,
     customPath: "Post",
     isRequired: false
 }), (0, validation_middleware_js_1.validation)(validators.createPost), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
     console.log({ data: req.validate.body });
     const post = await post_service_js_1.default.create(req.validate.body, req.user, req.files);
+    return { data: post };
+}));
+router.get('/', (0, authentication_middleware_js_1.authentication)(), (0, validation_middleware_js_1.validation)(validators.list), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
+    const post = await post_service_js_1.default.list(req.user, req.validate.query);
     return { data: post };
 }));
 exports.default = router;

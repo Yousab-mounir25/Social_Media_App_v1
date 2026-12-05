@@ -9,12 +9,32 @@ import { IPost } from "../../common/interface/post.interface.js";
 import { uploadMiddleware } from "../../middleware/multer.middleware.js";
 import { fileValidation, localFileUpload } from "../../common/utils/index.js";
 import { StorageApproachEnum } from "../../common/enum/multer.enum.js";
+import { ListPostDTO, UpdatePostDTO } from "./DTO/post.dto.js";
+import { IPaginate } from "../../common/interface/paginate.interface.js";
 const router  =Router()
 
+router.patch('/:postId' , 
+    authentication(),
+      uploadMiddleware({
+            multerMiddleware:localFileUpload({storageApproach:StorageApproachEnum.DISK}).array("attachments",3),
+            validation:fileValidation.image,
+            customPath:"Post",
+            isRequired:false
+        }),
+    validation(validators.updatePost),
+    responseFormatter(
+        async (req:Request , res:Response , next:NextFunction):Promise<IResponse<IPost>>=>{
+            console.log({data:req.validate.body});
+            
+            const post = await postService.update(req.params as UpdatePostDTO['params'],req.validate.body, req.user , req.files as Express.Multer.File[])
+            return {data:post}
+        }
+    )
+)
 router.post('/' , 
     authentication(),
       uploadMiddleware({
-            multerMiddleware:localFileUpload({storageApproach:StorageApproachEnum.DISK}).single("attachments"),
+            multerMiddleware:localFileUpload({storageApproach:StorageApproachEnum.DISK}).array("attachments",3),
             validation:fileValidation.image,
             customPath:"Post",
             isRequired:false
@@ -25,6 +45,18 @@ router.post('/' ,
             console.log({data:req.validate.body});
             
             const post = await postService.create(req.validate.body, req.user , req.files as Express.Multer.File[])
+            return {data:post}
+        }
+    )
+)
+
+//get all posts
+router.get('/' , 
+    authentication(),
+    validation(validators.list),
+    responseFormatter(
+        async (req:Request , res:Response , next:NextFunction):Promise<IResponse<IPaginate<IPost>>>=>{
+            const post = await postService.list(req.user , req.validate.query as ListPostDTO['query'])
             return {data:post}
         }
     )

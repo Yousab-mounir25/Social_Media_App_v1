@@ -1,4 +1,7 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PostService = void 0;
 const cache_services_js_1 = require("../../common/services/cache.services.js");
@@ -7,6 +10,9 @@ const friendRequest_repository_js_1 = require("../../common/repository/friendReq
 const post_repository_js_1 = require("../../common/repository/post.repository.js");
 const domain_exception_js_1 = require("../../common/exception/domain.exception.js");
 const node_crypto_1 = require("node:crypto");
+const objectId_js_1 = require("../../common/utils/objectId.js");
+const node_fs_1 = __importDefault(require("node:fs"));
+const post_enum_js_1 = require("../../common/enum/post.enum.js");
 class PostService {
     cacheService;
     friendRequest;
@@ -18,7 +24,7 @@ class PostService {
         this.userRepository = new user_repository_js_1.UserRepository();
         this.postRepository = new post_repository_js_1.PostRepository();
     }
-    async create({ allowShare, privacy, content, mentions }, user, files) {
+    async create({ allowShare, privacy, content, mentions }, user, files = []) {
         let attachments = [];
         const folderId = (0, node_crypto_1.randomUUID)();
         if (mentions?.length && (await this.userRepository.find({ filter: { _id: { $in: mentions } } })).length != mentions.length) {
@@ -38,6 +44,160 @@ class PostService {
                 mentions
             }
         });
+        return post;
+    }
+    async update({ postId }, { removeAttachments = [], removeMentions = [], allowShare, privacy, content, mentions = [] }, user, files = []) {
+        if (mentions?.length && (await this.userRepository.find({ filter: { _id: { $in: mentions } } })).length != mentions.length) {
+            throw new domain_exception_js_1.NotFoundException("some of mentioned accounts not exist");
+        }
+        const post = await this.postRepository.findOne({
+            filter: { _id: postId, createdBy: user._id }
+        });
+        if (!post) {
+            throw new domain_exception_js_1.NotFoundException("invalid post id");
+        }
+        removeAttachments = removeAttachments.filter(ele => post.attachments.includes(ele));
+        const postAttachments = post.attachments.length + files?.length - removeAttachments?.length;
+        if (postAttachments > 3) {
+            throw new domain_exception_js_1.BadRequestException("you cant hold more than 3 files");
+        }
+        const postContent = content ?? post.content;
+        if (!postContent?.length && postAttachments < 1) {
+            throw new domain_exception_js_1.BadRequestException("Post cannot be empty");
+        }
+        let newAttachments = [];
+        if (files?.length) {
+            newAttachments = files.map(file => file.path);
+        }
+        const updatedPost = await this.postRepository.findOneAndUpdate({
+            filter: { _id: postId,
+                createdBy: user._id,
+                $expr: {
+                    $lte: [
+                        {
+                            $size: {
+                                $setUnion: [
+                                    {
+                                        $setDifference: [
+                                            "$attachments",
+                                            removeAttachments
+                                        ]
+                                    },
+                                    newAttachments
+                                ]
+                            }
+                        },
+                        3
+                    ]
+                }
+            },
+            update: [
+                {
+                    $set: {
+                        content: postContent,
+                        allowShare: allowShare ?? post.allowShare,
+                        privacy: privacy ?? post.privacy,
+                        mentions: {
+                            $setUnion: [
+                                {
+                                    $setDifference: [
+                                        "$mentions",
+                                        removeMentions.map(ele => (0, objectId_js_1.toObjectId)(ele))
+                                    ]
+                                },
+                                mentions.map(ele => (0, objectId_js_1.toObjectId)(ele))
+                            ]
+                        },
+                        attachments: {
+                            $setUnion: [
+                                {
+                                    $setDifference: [
+                                        "$attachments",
+                                        removeAttachments
+                                    ]
+                                },
+                                newAttachments
+                            ]
+                        },
+                    }
+                }
+            ]
+        });
+        if (!updatedPost) {
+            if (newAttachments?.length) {
+                for (const file of newAttachments) {
+                    try {
+                        await node_fs_1.default.promises.unlink(file);
+                    }
+                    catch (error) {
+                        console.error("Error deleting file:", error);
+                    }
+                }
+            }
+            throw new domain_exception_js_1.NotFoundException("invalid Post");
+        }
+        if (removeAttachments?.length) {
+            for (const file of removeAttachments) {
+                try {
+                    await node_fs_1.default.promises.unlink(file);
+                }
+                catch (error) {
+                    console.error("Error deleting file:", error);
+                }
+            }
+        }
+        return updatedPost;
+    }
+    getPrivacy(user) {
+        return {
+            $or: [
+                { privacy: post_enum_js_1.PrivacyEnum.PUBLIC },
+                { privacy: post_enum_js_1.PrivacyEnum.ONLY_ME, createdBy: user._id },
+                { privacy: post_enum_js_1.PrivacyEnum.FRIENDS, createdBy: { $in: [user._id, ...user.friends] } },
+            ]
+        };
+    }
+    async list(user, { limit, page, search }) {
+        return await this.postRepository.paginate({
+            filter: {
+                ...this.getPrivacy(user)
+            },
+            limit,
+            page
+        });
+    }
+    async react(user, { postId }, { reaction }) {
+        const post = await this.postRepository.findOneAndUpdate({
+            filter: {
+                _id: postId,
+                ...this.getPrivacy(user)
+            },
+            update: {
+                $addToSet: {
+                    reaction: { createdBy: user._id, reaction }
+                }
+            }
+        });
+        if (!post) {
+            throw new domain_exception_js_1.NotFoundException("fail to find this post");
+        }
+        return post;
+    }
+    async removeReact(user, { postId }, { reaction }) {
+        const post = await this.postRepository.findOneAndUpdate({
+            filter: {
+                _id: postId,
+                ...this.getPrivacy(user)
+            },
+            update: {
+                $addToSet: {
+                    reaction: { createdBy: user._id, reaction }
+                }
+            }
+        });
+        if (!post) {
+            throw new domain_exception_js_1.NotFoundException("fail to find this post");
+        }
         return post;
     }
 }
