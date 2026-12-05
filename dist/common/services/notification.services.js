@@ -12,7 +12,7 @@ class NotificationService {
     constructor() {
         this.cahceService = cache_services_js_1.cacheService;
         this.client = (0, firebase_admin_1.initializeApp)({
-            credential: (0, firebase_admin_1.cert)(JSON.parse((0, node_fs_1.readFileSync)((0, node_path_1.resolve)('./src/config/socialmediaapp-7c71f-firebase-adminsdk-fbsvc-e83cd3859f.json'))))
+            credential: (0, firebase_admin_1.cert)(JSON.parse((0, node_fs_1.readFileSync)((0, node_path_1.resolve)('./src/config/socialmediaapp-7c71f-firebase-adminsdk-fbsvc-2f95d1241c.json'))))
         });
     }
     key({ userId }) {

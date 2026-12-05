@@ -13,7 +13,7 @@ const domain_exception_js_1 = require("../../exception/domain.exception.js");
 const multer_enum_js_1 = require("../../enum/multer.enum.js");
 const node_os_1 = require("node:os");
 exports.fileValidation = {
-    image: ["image/jpeg", "image/png", "image/gif"],
+    image: ["image/jpeg", "image/jpg", "image/png", "image/gif"],
     files: ["application/pdf", "application/json"],
 };
 const localFileUpload = ({ maxSize = 5, storageApproach = multer_enum_js_1.StorageApproachEnum.MEMORY }) => {

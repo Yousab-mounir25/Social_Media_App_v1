@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { readFileSync } from "node:fs";
 
 export const fileValidation = {
-  image: ["image/jpeg", "image/png", "image/gif"],
+  image: ["image/jpeg","image/jpg", "image/png", "image/gif"],
   files: ["application/pdf", "application/json"],
 };
 export const localFileUpload = ({ maxSize = 5 , storageApproach=StorageApproachEnum.MEMORY } : {maxSize?:number , storageApproach?:StorageApproachEnum}) => {

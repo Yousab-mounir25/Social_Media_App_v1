@@ -33,5 +33,5 @@ const friendRequestSchema = new mongoose.Schema <IFriendRequest>(
     optimisticConcurrency: true,
   },
 );
-export const FriendRequestModel = mongoose.models.User || mongoose.model<IFriendRequest>("FriendRequest " , friendRequestSchema)
+export const FriendRequestModel = mongoose.models.FriendRequest  || mongoose.model<IFriendRequest>("FriendRequest " , friendRequestSchema)
 export type HFriendRequest = HydratedDocument<IFriendRequest>

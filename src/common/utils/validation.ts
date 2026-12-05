@@ -88,14 +88,14 @@ export const generalValidationFields = {
         : "عفوا رمز التحقق غير صحيح, يرجى ادخال رمز التحقق مثل: 123456",
   }),
   id:(lang:LanguageEnum)=>z.string().refine((data)=>{return mongoose.Types.ObjectId.isValid(data)}, {message:"Invalid ID"}),
-  file:(lang:LanguageEnum)=>z.strictObject({
+  file:(lang:LanguageEnum)=>z.object({
                 fieldname: z.string(),
                 originalname: z.string(),
                 encoding: z.string(),
                 mimetype: z.string(),
                 buffer:z.instanceof(Buffer),
                 size:z.number(),
-                path: z.string()
+                path: z.string().optional()
             }),
   matchFields,
 };

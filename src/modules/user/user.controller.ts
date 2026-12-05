@@ -61,7 +61,7 @@ router.post('/send-friend-request' ,
     validation(validators.sendFriendRequest),
     responseFormatter(
         async (req:Request , res:Response , next:NextFunction):Promise<IResponse<IFriendRequest>>=>{
-            const request = await userService.sendFriendRequest(req.body, req.user)
+            const request = await userService.sendFriendRequest(req.validate.body, req.user)
             return {data:request}
         }
     )

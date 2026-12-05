@@ -19,3 +19,4 @@ __exportStar(require("./security.enum.js"), exports);
 __exportStar(require("./email.enum.js"), exports);
 __exportStar(require("./request.enum.js"), exports);
 __exportStar(require("./multer.enum.js"), exports);
+__exportStar(require("./post.enum.js"), exports);

@@ -11,7 +11,6 @@ export const sendFriendRequest = (lang:LanguageEnum)=>{
   return z.object({
     body:z.strictObject({
       receiverId:generalValidationFields.id(lang),
-      // senderId:generalValidationFields.id(lang),
       note:z.string().optional()
     })
   })

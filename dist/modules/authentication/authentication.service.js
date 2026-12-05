@@ -165,7 +165,7 @@ class AuthenticationService {
             filter: {
                 email,
                 provider: user_enum_js_1.ProviderEnum.SYSTEM,
-                confrimEmail: { $exists: true },
+                confirmEmail: { $exists: true },
             },
         });
         if (!account) {

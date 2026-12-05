@@ -199,7 +199,7 @@ async resendConfirmEmail  (inputs:ResendConfirmEmailDto):Promise<void> {
     filter: {
       email,
       provider: ProviderEnum.SYSTEM,
-      confrimEmail: { $exists: true },
+      confirmEmail: { $exists: true },
     },
   });
   if (!account) {

@@ -1,15 +1,13 @@
 import express from "express";
-import { authenticationController } from "./modules";
+import { authenticationController, postController } from "./modules";
 import { globalErrorHandling } from "./middleware/index";
 import { PORT } from "./config.js";
 import { bootstrapDB } from "./DB/connection.db.js";
 import { userController } from "./modules/user/index.js";
 import cors from 'cors'
-import { HUser, UserModel } from "./DB/model/user.model.js";
-import { GenderEnum, ProviderEnum } from "./common/enum/user.enum.js";
-import { UserRepository } from "./common/repository/user.repository.js";
-import { toObjectId } from "./common/utils/objectId.js";
 import { notificationService } from "./common/services/notification.services.js";
+import { GraphQLInt, GraphQLObjectType, GraphQLSchema, GraphQLString } from "graphql";
+import { createHandler } from "graphql-http/lib/use/express";
 const app = express()
 
 
@@ -18,6 +16,31 @@ app.use('/assets'  , express.static('./assets'))
 app.use(cors(),express.json())
 app.use('/auth' , authenticationController)
 app.use('/user' , userController)
+app.use('/post' , postController)
+
+
+const schema = new GraphQLSchema({
+    query:new GraphQLObjectType({
+        name:"ay_haga",
+        description:"betengan",
+        fields:{
+            sayHi:{
+                type:GraphQLString,
+                resolve:()=>{
+                    return "betengan mekhalll"
+                }
+            },
+            welcome:{
+                type:new GraphQLObjectType({name:"welcome_age" , fields:{age:{type:GraphQLInt}}}),
+                resolve:()=>{
+                    return {age:20}
+                }
+            }
+        }
+    })
+})
+
+app.all('/graphql', createHandler({schema}))
 
 
 app.all('/',(req:express.Request , res:express.Response , next:express.NextFunction):express.Response=>{
@@ -29,20 +52,20 @@ app.all('/ayHaga',async (req:express.Request , res:express.Response , next:expre
     return res.status(200).json({message:"Done"})
     
 })
-// app.post('/send-notification',async (req:express.Request , res:express.Response , next:express.NextFunction):Promise<express.Response>=>{
-//     const token = req.body.token
-//     await notificationService.sendNotification({
-//         token,
-//         notification:{
-//             title:"Test8000",
-//             body:"ay hagaaaa"
-//         }
-//     })
-//     console.log({token});
+app.post('/send-notification',async (req:express.Request , res:express.Response , next:express.NextFunction):Promise<express.Response>=>{
+    const token = req.body.token
+    await notificationService.sendNotification({
+        token,
+        notification:{
+            title:"Test8000",
+            body:"ay hagaaaa"
+        }
+    })
+    console.log({token});
     
-//     return res.status(200).json({message:"Done"})
+    return res.status(200).json({message:"Done"})
     
-// })
+})
 app.use(globalErrorHandling)
 
 // async function test(){

@@ -32,4 +32,4 @@ const friendRequestSchema = new mongoose_1.default.Schema({
     toObject: { virtuals: true },
     optimisticConcurrency: true,
 });
-exports.FriendRequestModel = mongoose_1.default.models.User || mongoose_1.default.model("FriendRequest ", friendRequestSchema);
+exports.FriendRequestModel = mongoose_1.default.models.FriendRequest || mongoose_1.default.model("FriendRequest ", friendRequestSchema);

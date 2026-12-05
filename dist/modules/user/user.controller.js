@@ -67,7 +67,7 @@ router.patch('/profile-image', (0, authentication_middleware_js_1.authentication
     return { data: req.file };
 }));
 router.post('/send-friend-request', (0, authentication_middleware_js_1.authentication)(), (0, validation_middleware_js_1.validation)(validators.sendFriendRequest), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
-    const request = await user_service_js_1.default.sendFriendRequest(req.body, req.user);
+    const request = await user_service_js_1.default.sendFriendRequest(req.validate.body, req.user);
     return { data: request };
 }));
 router.patch('/accept-friend-request/:friendRequestId', (0, authentication_middleware_js_1.authentication)(), (0, validation_middleware_js_1.validation)(validators.acceptFriendRequest), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {

@@ -14,7 +14,7 @@ export class NotificationService{
     constructor(){
         this.cahceService=cacheService
         this.client=initializeApp({
-            credential:cert(JSON.parse(readFileSync(resolve('./src/config/socialmediaapp-7c71f-firebase-adminsdk-fbsvc-e83cd3859f.json'))as unknown as string))
+            credential:cert(JSON.parse(readFileSync(resolve('./src/config/socialmediaapp-7c71f-firebase-adminsdk-fbsvc-2f95d1241c.json'))as unknown as string))
         })
     }
 

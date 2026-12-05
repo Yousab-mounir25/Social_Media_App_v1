@@ -16,3 +16,4 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
 Object.defineProperty(exports, "__esModule", { value: true });
 __exportStar(require("./user.model.js"), exports);
 __exportStar(require("./friendRequest.model.js"), exports);
+__exportStar(require("./post.model.js"), exports);

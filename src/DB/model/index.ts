@@ -1,2 +1,3 @@
 export * from './user.model.js'
 export * from './friendRequest.model.js'
+export * from './post.model.js'
