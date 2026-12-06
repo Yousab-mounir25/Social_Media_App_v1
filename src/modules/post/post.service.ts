@@ -12,6 +12,7 @@ import { toObjectId } from "../../common/utils/objectId.js";
 import fs from "node:fs";
 import { IPaginate } from "../../common/interface/paginate.interface.js";
 import { PrivacyEnum } from "../../common/enum/post.enum.js";
+import { HPost } from "../../DB/model/post.model.js";
 
 
 
@@ -26,6 +27,34 @@ export class PostService {
         this.userRepository = new UserRepository()
         this.postRepository = new PostRepository()
     }
+
+    getPrivacy(user:HUser){
+    return {
+       $or:[
+          {privacy:PrivacyEnum.PUBLIC},
+          {privacy:PrivacyEnum.ONLY_ME , createdBy:user._id},
+          {privacy:PrivacyEnum.FRIENDS , createdBy:{$in:[user._id , ...user.friends]}},
+        ]
+    }
+   }
+
+
+   async getPost(postId:string , user:HUser):Promise<HPost>{
+    const post = await this.postRepository.findOne({
+      filter:{
+        _id:postId,
+        ...this.getPrivacy(user)
+      }
+    })
+
+    if(!post){
+      throw new NotFoundException("invalid post")
+    }
+
+    return post
+  }
+
+
 
 //create post
    async create({allowShare,privacy , content , mentions}:CreatePostDTO['body'] , user:HUser , files:Express.Multer.File[]=[]):Promise<IPost>{
@@ -178,19 +207,16 @@ export class PostService {
 
 
    //get posts
-   private getPrivacy(user:HUser){
-    return {
-       $or:[
-          {privacy:PrivacyEnum.PUBLIC},
-          {privacy:PrivacyEnum.ONLY_ME , createdBy:user._id},
-          {privacy:PrivacyEnum.FRIENDS , createdBy:{$in:[user._id , ...user.friends]}},
-        ]
-    }
-   }
+  
    async list(user:HUser , {limit  , page , search}:ListPostDTO['query']):Promise<IPaginate<IPost>>{
     return await this.postRepository.paginate({
       filter:{
        ...this.getPrivacy(user)
+      },
+      options:{
+        populate:[{path:"comments" , 
+          match:{commentId:{$exists:false}},
+          populate:[{path:"replies" , populate:[{path:"replies"}]} ]}]
       },
       limit,
       page
@@ -198,20 +224,95 @@ export class PostService {
    }
 
 
-   //add reaction
+
+   //handle reaction using aggregation pipeline to prevent racing condition
+
    async react(user:HUser , {postId}:ReactDTO['params'] , {reaction}:ReactDTO['body'] ):Promise<IPost>{
     const post = await this.postRepository.findOneAndUpdate({
       filter:{
         _id:postId,
-        ...this.getPrivacy(user)
+        ...this.getPrivacy(user),
       },
-      update:{
-        $addToSet:{
-          reaction:{createdBy:user._id , reaction}
+      update:[
+        {
+          $set:{
+            reactions:{
+              $let:{
+                vars:{
+                  userReactions:{
+                    $filter:{  /// ---> return empty array or array with length
+                      input:'$reactions',
+                      as:'item',
+                      cond:{$eq:["$$item.createdBy" , user._id]} // findone post  , for loop on ractions , till i find reaction on thispost
+                    }
+                  } // [] or [{}]
+                },
+                in:{
+                  $cond:[  // if/else condition
+                    {$gt:[{$size:"$$userReactions"} , 0]}, // then user has a reaction before ---> if true then check , if not --> add reaction
+                    //if true
+                    {
+                      $cond:[
+                        {$eq:[{$first:"$$userReactions.reaction"} , reaction]}, // if same reaction --> delete , else ---> check
+
+                        {
+                          $filter:{
+                            input:"$reactions",
+                            as:"item",
+                            cond:{$ne : ["$$item.createdBy" , user._id]  }   // remove reaction
+                          }
+                        },
+
+                        {  // change reaction
+                          $map:{
+                            input:"$reactions",
+                            as:"item",
+                            in:{
+                              $cond:[  
+                                {$eq:["$$item.createdBy" , user._id]},
+                                {
+                                  $mergeObjects:[
+                                    "$$item",
+                                    {
+                                      reaction,
+                                      updatedAt:"$$NOW"
+                                    }
+                                  ]
+                                },
+                                "$$item"
+                              ]
+                            }
+                          }
+                        }
+
+                      ]
+                    },
+
+                    //if you dont have reaction
+                    {
+                      $concatArrays:[
+                        "$reactions",
+                        [
+                          {
+                            createdBy:user._id,
+                            reaction,
+                            updatedAt:"$$NOW",
+                            createdAt:"$$NOW"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                }
+
+              }
+            }
+          }
         }
-      }
+      ]
     })
 
+    //if post not found
     if(!post){
       throw new NotFoundException("fail to find this post")
     }
@@ -220,26 +321,79 @@ export class PostService {
    }
 
 
-   //remove reaction
-   async removeReact(user:HUser , {postId}:ReactDTO['params'] , {reaction}:ReactDTO['body'] ):Promise<IPost>{
-    const post = await this.postRepository.findOneAndUpdate({
-      filter:{
-        _id:postId,
-        ...this.getPrivacy(user)
-      },
-      update:{
-        $addToSet:{
-          reaction:{createdBy:user._id , reaction}
-        }
-      }
-    })
 
-    if(!post){
-      throw new NotFoundException("fail to find this post")
-    }
 
-    return post
-   }
+
+
+
+   //add reaction
+  //  async react(user:HUser , {postId}:ReactDTO['params'] , {reaction}:ReactDTO['body'] ):Promise<IPost>{
+  //   const post = await this.postRepository.findOneAndUpdate({
+  //     filter:{
+  //       _id:postId,
+  //       ...this.getPrivacy(user),
+  //       "reactions.reaction":{$ne:reaction}
+  //     },
+  //     update:{
+  //       $addToSet:{
+  //         reaction:{createdBy:user._id , reaction}
+  //       }
+  //     }
+  //   })
+
+  //   //if post not found
+  //   if(!post){
+  //     throw new NotFoundException("fail to find this post")
+  //   }
+
+  //   return post
+  //  }
+
+
+  //  //remove reaction
+  //  async removeReact(user:HUser , {postId}:ReactDTO['params'] , {reaction}:ReactDTO['body'] ):Promise<IPost>{
+  //   const post = await this.postRepository.findOneAndUpdate({
+  //     filter:{
+  //       _id:postId,
+  //       ...this.getPrivacy(user),
+  //       "reactions.createdBy":user._id,
+  //       "reactions.reaction":reaction
+  //     },
+  //     update:{
+  //       $pull:{
+  //         reaction:{createdBy:user._id }
+  //       }
+  //     }
+  //   })
+
+  //   if(!post){
+  //     throw new NotFoundException("fail to find this post")
+  //   }
+
+  //   return post
+  //  }
+
+   
+  //  //change reaction
+  //  async changeReact(user:HUser , {postId}:ReactDTO['params'] , {reaction}:ReactDTO['body'] ):Promise<IPost>{
+  //   const post = await this.postRepository.findOneAndUpdate({
+  //     filter:{
+  //       _id:postId,
+  //       ...this.getPrivacy(user),
+  //       "reactions.createdBy":user._id,
+  //       "reactions.reaction":{$ne:reaction}
+  //     },
+  //     update:{
+  //       "reactions.$.reaction":reaction
+  //     }
+  //   })
+
+  //   if(!post){
+  //     throw new NotFoundException("fail to find this post")
+  //   }
+
+  //   return post
+  //  }
    
 
 }

@@ -20,6 +20,7 @@ app.use((0, cors_1.default)(), express_1.default.json());
 app.use('/auth', modules_1.authenticationController);
 app.use('/user', index_js_1.userController);
 app.use('/post', modules_1.postController);
+app.use('/comment', modules_1.commentController);
 const schema = new graphql_1.GraphQLSchema({
     query: new graphql_1.GraphQLObjectType({
         name: "ay_haga",

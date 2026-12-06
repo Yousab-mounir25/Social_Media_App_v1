@@ -70,4 +70,8 @@ router.get('/', (0, authentication_middleware_js_1.authentication)(), (0, valida
     const post = await post_service_js_1.default.list(req.user, req.validate.query);
     return { data: post };
 }));
+router.patch('/:postId/react', (0, authentication_middleware_js_1.authentication)(), (0, validation_middleware_js_1.validation)(validators.react), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
+    const post = await post_service_js_1.default.react(req.user, req.params, req.validate.body);
+    return { data: post };
+}));
 exports.default = router;

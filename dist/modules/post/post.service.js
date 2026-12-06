@@ -24,6 +24,27 @@ class PostService {
         this.userRepository = new user_repository_js_1.UserRepository();
         this.postRepository = new post_repository_js_1.PostRepository();
     }
+    getPrivacy(user) {
+        return {
+            $or: [
+                { privacy: post_enum_js_1.PrivacyEnum.PUBLIC },
+                { privacy: post_enum_js_1.PrivacyEnum.ONLY_ME, createdBy: user._id },
+                { privacy: post_enum_js_1.PrivacyEnum.FRIENDS, createdBy: { $in: [user._id, ...user.friends] } },
+            ]
+        };
+    }
+    async getPost(postId, user) {
+        const post = await this.postRepository.findOne({
+            filter: {
+                _id: postId,
+                ...this.getPrivacy(user)
+            }
+        });
+        if (!post) {
+            throw new domain_exception_js_1.NotFoundException("invalid post");
+        }
+        return post;
+    }
     async create({ allowShare, privacy, content, mentions }, user, files = []) {
         let attachments = [];
         const folderId = (0, node_crypto_1.randomUUID)();
@@ -148,19 +169,15 @@ class PostService {
         }
         return updatedPost;
     }
-    getPrivacy(user) {
-        return {
-            $or: [
-                { privacy: post_enum_js_1.PrivacyEnum.PUBLIC },
-                { privacy: post_enum_js_1.PrivacyEnum.ONLY_ME, createdBy: user._id },
-                { privacy: post_enum_js_1.PrivacyEnum.FRIENDS, createdBy: { $in: [user._id, ...user.friends] } },
-            ]
-        };
-    }
     async list(user, { limit, page, search }) {
         return await this.postRepository.paginate({
             filter: {
                 ...this.getPrivacy(user)
+            },
+            options: {
+                populate: [{ path: "comments",
+                        match: { commentId: { $exists: false } },
+                        populate: [{ path: "replies", populate: [{ path: "replies" }] }] }]
             },
             limit,
             page
@@ -170,30 +187,78 @@ class PostService {
         const post = await this.postRepository.findOneAndUpdate({
             filter: {
                 _id: postId,
-                ...this.getPrivacy(user)
+                ...this.getPrivacy(user),
             },
-            update: {
-                $addToSet: {
-                    reaction: { createdBy: user._id, reaction }
+            update: [
+                {
+                    $set: {
+                        reactions: {
+                            $let: {
+                                vars: {
+                                    userReactions: {
+                                        $filter: {
+                                            input: '$reactions',
+                                            as: 'item',
+                                            cond: { $eq: ["$$item.createdBy", user._id] }
+                                        }
+                                    }
+                                },
+                                in: {
+                                    $cond: [
+                                        { $gt: [{ $size: "$$userReactions" }, 0] },
+                                        {
+                                            $cond: [
+                                                { $eq: [{ $first: "$$userReactions.reaction" }, reaction] },
+                                                {
+                                                    $filter: {
+                                                        input: "$reactions",
+                                                        as: "item",
+                                                        cond: { $ne: ["$$item.createdBy", user._id] }
+                                                    }
+                                                },
+                                                {
+                                                    $map: {
+                                                        input: "$reactions",
+                                                        as: "item",
+                                                        in: {
+                                                            $cond: [
+                                                                { $eq: ["$$item.createdBy", user._id] },
+                                                                {
+                                                                    $mergeObjects: [
+                                                                        "$$item",
+                                                                        {
+                                                                            reaction,
+                                                                            updatedAt: "$$NOW"
+                                                                        }
+                                                                    ]
+                                                                },
+                                                                "$$item"
+                                                            ]
+                                                        }
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            $concatArrays: [
+                                                "$reactions",
+                                                [
+                                                    {
+                                                        createdBy: user._id,
+                                                        reaction,
+                                                        updatedAt: "$$NOW",
+                                                        createdAt: "$$NOW"
+                                                    }
+                                                ]
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
                 }
-            }
-        });
-        if (!post) {
-            throw new domain_exception_js_1.NotFoundException("fail to find this post");
-        }
-        return post;
-    }
-    async removeReact(user, { postId }, { reaction }) {
-        const post = await this.postRepository.findOneAndUpdate({
-            filter: {
-                _id: postId,
-                ...this.getPrivacy(user)
-            },
-            update: {
-                $addToSet: {
-                    reaction: { createdBy: user._id, reaction }
-                }
-            }
+            ]
         });
         if (!post) {
             throw new domain_exception_js_1.NotFoundException("fail to find this post");

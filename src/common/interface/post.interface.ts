@@ -10,7 +10,7 @@ export interface IPost {
         content:string,
         attachments:string[],
         mentions?:mongoose.Types.ObjectId[] | IUser[],
-        reaction:IReaction[],
+        reactions?:IReaction[],
         privacy:PrivacyEnum,
         sharedBy:mongoose.Types.ObjectId[] | IUser[],
         allowShare:Boolean,
@@ -22,5 +22,5 @@ export interface IReaction {
        createdBy:mongoose.Types.ObjectId | IUser
         createdAt?:Date,
         updatedAt?:Date,
-        reaction:ReactionEnum
+        reactions:ReactionEnum
 }

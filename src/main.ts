@@ -1,5 +1,5 @@
 import express from "express";
-import { authenticationController, postController } from "./modules";
+import { authenticationController, commentController, postController } from "./modules";
 import { globalErrorHandling } from "./middleware/index";
 import { PORT } from "./config.js";
 import { bootstrapDB } from "./DB/connection.db.js";
@@ -17,6 +17,7 @@ app.use(cors(),express.json())
 app.use('/auth' , authenticationController)
 app.use('/user' , userController)
 app.use('/post' , postController)
+app.use('/comment' , commentController)
 
 
 const schema = new GraphQLSchema({

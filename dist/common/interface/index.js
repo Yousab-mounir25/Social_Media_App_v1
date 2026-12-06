@@ -19,3 +19,4 @@ __exportStar(require("./success.interface.js"), exports);
 __exportStar(require("./user.interface.js"), exports);
 __exportStar(require("./freindRequest.interface.js"), exports);
 __exportStar(require("./post.interface.js"), exports);
+__exportStar(require("./comment.interface.js"), exports);

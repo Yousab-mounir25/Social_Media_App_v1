@@ -4,10 +4,10 @@ import { IPost, IReaction } from "../../common/interface/post.interface.js";
 import { PrivacyEnum, ReactionEnum } from "../../common/enum/post.enum.js";
 
 
-const reactionSchema = new mongoose.Schema <IReaction>(
+export const reactionSchema = new mongoose.Schema <IReaction>(
   {
     createdBy:{type:mongoose.Types.ObjectId  , ref:"User" , required:true},
-    reaction:{type:Number , enum:ReactionEnum , },
+    reactions:{type:Number , enum:ReactionEnum , },
   },
   {
     timestamps: true,
@@ -28,9 +28,9 @@ const postSchema = new mongoose.Schema <IPost>(
     mentions:[{type:mongoose.Types.ObjectId , ref:"User"}],
     allowShare:{type:Boolean , default:true},
     attachments:[String],
-    content:{type:String , required:function(this){return !this.attachments?.length}},
+    content:{type:String ,min:5 , max:500000, required:function(this){return !this.attachments?.length}},
     createdBy:{type:mongoose.Types.ObjectId  , ref:"User" , required:true},
-    reaction:[reactionSchema],
+    reactions:[reactionSchema],
     privacy:{type:Number , enum:PrivacyEnum , default:PrivacyEnum.PUBLIC}
   },
   {
@@ -44,6 +44,14 @@ const postSchema = new mongoose.Schema <IPost>(
     optimisticConcurrency: true,
   },
 );
+
+
+postSchema.virtual("comments" , {
+  localField:"_id",
+  foreignField:"postId",
+  ref:"Comment",
+  justOne:true
+})
 
 
 export const PostModel = mongoose.models.Post || mongoose.model<IPost>("Post" , postSchema)

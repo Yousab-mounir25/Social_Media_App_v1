@@ -9,7 +9,7 @@ import { IPost } from "../../common/interface/post.interface.js";
 import { uploadMiddleware } from "../../middleware/multer.middleware.js";
 import { fileValidation, localFileUpload } from "../../common/utils/index.js";
 import { StorageApproachEnum } from "../../common/enum/multer.enum.js";
-import { ListPostDTO, UpdatePostDTO } from "./DTO/post.dto.js";
+import { ListPostDTO, ReactDTO, UpdatePostDTO } from "./DTO/post.dto.js";
 import { IPaginate } from "../../common/interface/paginate.interface.js";
 const router  =Router()
 
@@ -61,6 +61,43 @@ router.get('/' ,
         }
     )
 )
+
+//Reaction
+router.patch('/:postId/react' , 
+    authentication(),
+    validation(validators.react),
+    responseFormatter(
+        async (req:Request , res:Response , next:NextFunction):Promise<IResponse<IPost>>=>{
+            const post = await postService.react(req.user , req.params as ReactDTO['params'] , req.validate.body)
+            return {data:post}
+        }
+    )
+)
+
+//change react
+// router.patch('/:postId/change-react' , 
+//     authentication(),
+//     validation(validators.react),
+//     responseFormatter(
+//         async (req:Request , res:Response , next:NextFunction):Promise<IResponse<IPost>>=>{
+//             const post = await postService.changeReact(req.user , req.params as ReactDTO['params'] , req.validate.body)
+//             return {data:post}
+//         }
+//     )
+// )
+
+
+// //Remove react
+// router.delete('/:postId/remove-react' , 
+//     authentication(),
+//     validation(validators.react),
+//     responseFormatter(
+//         async (req:Request , res:Response , next:NextFunction):Promise<IResponse<IPost>>=>{
+//             const post = await postService.removeReact(req.user , req.params as ReactDTO['params'] , req.validate.body)
+//             return {data:post}
+//         }
+//     )
+// )
 
 
 export default router
