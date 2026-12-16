@@ -13,6 +13,27 @@ const node_crypto_1 = require("node:crypto");
 const objectId_js_1 = require("../../common/utils/objectId.js");
 const node_fs_1 = __importDefault(require("node:fs"));
 const post_enum_js_1 = require("../../common/enum/post.enum.js");
+const populatePost = [
+    {
+        path: "createdBy",
+        populate: [
+            {
+                path: "friends"
+            }
+        ]
+    },
+    {
+        path: "mentions",
+        populate: [{ path: "friends" }]
+    },
+    {
+        path: "sharedBy",
+        populate: [{ path: "friends" }]
+    },
+    {
+        path: "reactions.createdBy"
+    },
+];
 class PostService {
     cacheService;
     friendRequest;
@@ -38,6 +59,9 @@ class PostService {
             filter: {
                 _id: postId,
                 ...this.getPrivacy(user)
+            },
+            options: {
+                populate: populatePost
             }
         });
         if (!post) {
@@ -258,7 +282,10 @@ class PostService {
                         }
                     }
                 }
-            ]
+            ],
+            options: {
+                populate: populatePost
+            }
         });
         if (!post) {
             throw new domain_exception_js_1.NotFoundException("fail to find this post");

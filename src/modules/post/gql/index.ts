@@ -1,0 +1,1 @@
+export * from './post.schmea.gql.js'

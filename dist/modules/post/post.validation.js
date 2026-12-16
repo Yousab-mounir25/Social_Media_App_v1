@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.acceptFriendRequest = exports.updatePost = exports.createPost = exports.list = exports.react = void 0;
+exports.acceptFriendRequest = exports.updatePost = exports.createPost = exports.list = exports.getPost = exports.react = void 0;
 const zod_1 = __importDefault(require("zod"));
 const validation_js_1 = require("../../common/utils/validation.js");
 const post_enum_js_1 = require("../../common/enum/post.enum.js");
@@ -18,6 +18,12 @@ const react = (lang) => {
     });
 };
 exports.react = react;
+const getPost = (lang) => {
+    return zod_1.default.strictObject({
+        postId: validation_js_1.generalValidationFields.id(lang)
+    });
+};
+exports.getPost = getPost;
 const list = (lang) => {
     return zod_1.default.object({
         query: zod_1.default.strictObject({

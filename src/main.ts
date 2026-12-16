@@ -1,13 +1,13 @@
 import express from "express";
 import { authenticationController, commentController, postController } from "./modules";
-import { globalErrorHandling } from "./middleware/index";
+import { authentication, globalErrorHandling } from "./middleware/index";
 import { PORT } from "./config.js";
 import { bootstrapDB } from "./DB/connection.db.js";
 import { userController } from "./modules/user/index.js";
 import cors from 'cors'
 import { notificationService } from "./common/services/notification.services.js";
-import { GraphQLInt, GraphQLObjectType, GraphQLSchema, GraphQLString } from "graphql";
 import { createHandler } from "graphql-http/lib/use/express";
+import { schema } from "./modules/graphql/schema.js";
 const app = express()
 
 
@@ -20,28 +20,10 @@ app.use('/post' , postController)
 app.use('/comment' , commentController)
 
 
-const schema = new GraphQLSchema({
-    query:new GraphQLObjectType({
-        name:"ay_haga",
-        description:"betengan",
-        fields:{
-            sayHi:{
-                type:GraphQLString,
-                resolve:()=>{
-                    return "betengan mekhalll"
-                }
-            },
-            welcome:{
-                type:new GraphQLObjectType({name:"welcome_age" , fields:{age:{type:GraphQLInt}}}),
-                resolve:()=>{
-                    return {age:20}
-                }
-            }
-        }
-    })
-})
 
-app.all('/graphql', createHandler({schema}))
+
+//  Global authentication
+app.all('/graphql',authentication(), createHandler({schema:schema , context:(req)=>({req})   } ))
 
 
 app.all('/',(req:express.Request , res:express.Response , next:express.NextFunction):express.Response=>{

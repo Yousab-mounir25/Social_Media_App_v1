@@ -21,3 +21,4 @@ exports.postController = void 0;
 var post_controller_js_1 = require("./post.controller.js");
 Object.defineProperty(exports, "postController", { enumerable: true, get: function () { return __importDefault(post_controller_js_1).default; } });
 __exportStar(require("./post.service.js"), exports);
+__exportStar(require("./gql"), exports);

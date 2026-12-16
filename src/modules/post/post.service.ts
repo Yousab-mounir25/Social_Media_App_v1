@@ -14,7 +14,27 @@ import { IPaginate } from "../../common/interface/paginate.interface.js";
 import { PrivacyEnum } from "../../common/enum/post.enum.js";
 import { HPost } from "../../DB/model/post.model.js";
 
-
+const populatePost =   [
+          {
+          path:"createdBy",
+          populate:[
+            {
+              path:"friends"
+            }
+          ]
+        },
+        {
+          path:"mentions",
+          populate:[{path:"friends"}]
+        },
+        {
+          path:"sharedBy",
+          populate:[{path:"friends"}]
+        },
+        {
+          path:"reactions.createdBy"
+        },
+      ]
 
 export class PostService {
     private readonly cacheService:CacheService
@@ -44,6 +64,9 @@ export class PostService {
       filter:{
         _id:postId,
         ...this.getPrivacy(user)
+      },
+      options:{
+        populate:populatePost
       }
     })
 
@@ -309,7 +332,10 @@ export class PostService {
             }
           }
         }
-      ]
+      ],
+      options:{
+        populate:populatePost
+      }
     })
 
     //if post not found

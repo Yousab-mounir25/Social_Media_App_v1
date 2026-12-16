@@ -28,6 +28,11 @@ export const react = (lang:LanguageEnum)=>{
     })
   })
 }
+export const getPost = (lang:LanguageEnum)=>{
+  return z.strictObject({
+      postId:generalValidationFields.id(lang)
+  })
+}
 
 
 // get all posts
