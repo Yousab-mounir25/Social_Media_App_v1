@@ -47,9 +47,12 @@ const index_js_1 = require("../../common/utils/index.js");
 const enum_1 = require("../../common/enum");
 const validators = __importStar(require("./user.validation.js"));
 const validation_middleware_js_1 = require("../../middleware/validation.middleware.js");
+const domain_exception_js_1 = require("../../common/exception/domain.exception.js");
+const fs = __importStar(require("node:fs"));
 const router = (0, express_1.Router)();
 router.get('/', (0, authentication_middleware_js_1.authentication)(), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
-    return { data: req.user };
+    const user = await user_service_js_1.default.profile(req.user);
+    return { data: { user } };
 }));
 router.post('/logout', (0, authentication_middleware_js_1.authentication)(), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
     const data = await user_service_js_1.default.logout(req.payload, req.user, req.body);
@@ -61,10 +64,18 @@ router.post('/rotate-token', (0, authentication_middleware_js_1.authentication)(
 }));
 router.patch('/profile-image', (0, authentication_middleware_js_1.authentication)(), (0, multer_middleware_js_1.uploadMiddleware)({
     multerMiddleware: (0, index_js_1.localFileUpload)({ storageApproach: enum_1.StorageApproachEnum.DISK }).single("attachment"),
-    validation: index_js_1.fileValidation.files,
+    validation: index_js_1.fileValidation.image,
     customPath: "User"
 }), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
-    return { data: req.file };
+    if (!req.file) {
+        throw new domain_exception_js_1.BadRequestException("image is required");
+    }
+    const oldImage = req.user.image;
+    await req.user.updateOne({ image: req.file.path });
+    if (oldImage) {
+        await fs.promises.unlink(oldImage).catch(() => { });
+    }
+    return { data: { image: req.file.path } };
 }));
 router.post('/send-friend-request', (0, authentication_middleware_js_1.authentication)(), (0, validation_middleware_js_1.validation)(validators.sendFriendRequest), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
     const request = await user_service_js_1.default.sendFriendRequest(req.validate.body, req.user);

@@ -12,14 +12,15 @@ import { validation } from "../../middleware/validation.middleware.js";
 import { IResponse } from "../../common/interface/success.interface.js";
 import { IFriendRequest } from "../../common/interface/freindRequest.interface.js";
 import { AcceptFriendRequestDTO } from "./DTO/user.dto.js";
-const router  =Router()
-
+import { BadRequestException } from "../../common/exception/domain.exception.js";
+import * as fs from 'node:fs';const router  =Router()
 
 router.get('/' , 
     authentication(),
     responseFormatter(
         async (req:Request , res:Response , next:NextFunction)=>{
-            return {data:req.user}
+            const user= await userService.profile(req.user)
+            return {data: {user}}
         }
     )
 )
@@ -45,13 +46,24 @@ router.patch('/profile-image' ,
     authentication(),
     uploadMiddleware({
         multerMiddleware:localFileUpload({storageApproach:StorageApproachEnum.DISK}).single("attachment"),
-        validation:fileValidation.files,
+        validation:fileValidation.image,
         customPath:"User"
     }),
     responseFormatter(
         async (req:Request , res:Response , next:NextFunction)=>{
-        
-            return {data:req.file}
+             if (!req.file) {
+        throw new BadRequestException("image is required");
+      }
+
+      const oldImage = req.user.image;
+      await req.user.updateOne({ image: req.file.path });   // writes to the "image" key in MongoDB
+
+      if (oldImage) {
+        await fs.promises.unlink(oldImage as string).catch(() => {}); // optional: remove the previous file
+      }
+
+      return { data: { image: req.file.path } };
+            
         }
     )
 )

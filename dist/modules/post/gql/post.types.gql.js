@@ -25,7 +25,7 @@ exports.oneReactionType = new graphql_1.GraphQLObjectType({
     name: "oneReactionResponse",
     fields: {
         _id: { type: new graphql_1.GraphQLNonNull(graphql_1.GraphQLID) },
-        reactions: { type: new graphql_1.GraphQLNonNull(exports.EmojiGQlEnum) },
+        reaction: { type: new graphql_1.GraphQLNonNull(exports.EmojiGQlEnum) },
         createdBy: { type: new graphql_1.GraphQLNonNull(index_js_1.userType) },
         createdAt: { type: graphql_1.GraphQLString },
         updatedAt: { type: graphql_1.GraphQLString }

@@ -23,7 +23,7 @@ export class PostResolver{
     }
 
     reactOnPost = async(parent:unknown , {postId,reaction}:{postId:string  ,reaction:ReactionEnum} , ctx:any)=>{
-        const validationResult =await GQLValidation< {postId:string , reaction:ReactionEnum} >(validators.getPost , {postId , reaction} , ctx )        
+        const validationResult =await GQLValidation< {postId:string , reaction:ReactionEnum} >(validators.reactOnPost , {postId , reaction} , ctx )        
         const {user,payload} = await getGQLAuthenticationCredentials(ctx) 
         await GQLAuthorization(RoleEnum.USER , user)
         return await this.postService.react(user , {postId:validationResult.postId} , {reaction:validationResult.reaction} )

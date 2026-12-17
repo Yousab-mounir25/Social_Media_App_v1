@@ -31,7 +31,8 @@ const populatePost = [
         populate: [{ path: "friends" }]
     },
     {
-        path: "reactions.createdBy"
+        path: "reactions.createdBy",
+        populate: [{ path: "friends" }]
     },
 ];
 class PostService {

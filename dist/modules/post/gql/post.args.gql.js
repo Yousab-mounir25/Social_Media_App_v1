@@ -8,5 +8,5 @@ exports.getPost = {
 };
 exports.reactOnPost = {
     postId: { type: new graphql_1.GraphQLNonNull(graphql_1.GraphQLID) },
-    reactionsSchema: { type: new graphql_1.GraphQLNonNull(post_types_gql_js_1.EmojiGQlEnum) }
+    reaction: { type: new graphql_1.GraphQLNonNull(post_types_gql_js_1.EmojiGQlEnum) }
 };

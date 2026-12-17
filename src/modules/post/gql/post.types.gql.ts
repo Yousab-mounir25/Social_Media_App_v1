@@ -24,7 +24,7 @@ export const oneReactionType = new GraphQLObjectType({
     name:"oneReactionResponse",
     fields:{
                 _id:{type:new GraphQLNonNull(GraphQLID)},
-                reactions:{type:new GraphQLNonNull(EmojiGQlEnum)},
+                reaction:{type:new GraphQLNonNull(EmojiGQlEnum)},
                 createdBy:{type:new GraphQLNonNull(userType)},
                 createdAt:{type:GraphQLString},
                 updatedAt:{type:GraphQLString}

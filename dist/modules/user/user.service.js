@@ -31,6 +31,10 @@ class UserService {
         return data;
     }
     ;
+    async profile(user) {
+        await user.populate([{ path: "friends" }]);
+        return user.toJSON();
+    }
     async logout(payload, user, { action = security_enum_js_1.LogoutEnum.DEVICE }) {
         switch (action) {
             case security_enum_js_1.LogoutEnum.ALL:

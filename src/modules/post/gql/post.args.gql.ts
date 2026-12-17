@@ -10,5 +10,5 @@ export const getPost = {
 
 export const reactOnPost = {
     postId :{type: new GraphQLNonNull(GraphQLID)},
-    reactionsSchema:{type:new GraphQLNonNull(EmojiGQlEnum)}
+    reaction:{type:new GraphQLNonNull(EmojiGQlEnum)}
 }

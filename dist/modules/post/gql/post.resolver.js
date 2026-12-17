@@ -55,7 +55,7 @@ class PostResolver {
         return await this.postService.getPost(validationResult.postId, user);
     };
     reactOnPost = async (parent, { postId, reaction }, ctx) => {
-        const validationResult = await (0, validation_middleware_js_1.GQLValidation)(validators.getPost, { postId, reaction }, ctx);
+        const validationResult = await (0, validation_middleware_js_1.GQLValidation)(validators.reactOnPost, { postId, reaction }, ctx);
         const { user, payload } = await (0, gqlAuth_js_1.getGQLAuthenticationCredentials)(ctx);
         await (0, authentication_middleware_js_1.GQLAuthorization)(user_enum_js_1.RoleEnum.USER, user);
         return await this.postService.react(user, { postId: validationResult.postId }, { reaction: validationResult.reaction });

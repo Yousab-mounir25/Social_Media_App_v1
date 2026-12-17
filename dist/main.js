@@ -21,6 +21,7 @@ app.use('/auth', modules_1.authenticationController);
 app.use('/user', index_js_1.userController);
 app.use('/post', modules_1.postController);
 app.use('/comment', modules_1.commentController);
+app.use('/chat', modules_1.chatController);
 app.all('/graphql', (0, index_1.authentication)(), (0, express_2.createHandler)({ schema: schema_js_1.schema, context: (req) => ({ req }) }));
 app.all('/', (req, res, next) => {
     return res.status(200).json({ message: "Done" });

@@ -1,5 +1,5 @@
 import express from "express";
-import { authenticationController, commentController, postController } from "./modules";
+import { authenticationController, chatController, commentController, postController } from "./modules";
 import { authentication, globalErrorHandling } from "./middleware/index";
 import { PORT } from "./config.js";
 import { bootstrapDB } from "./DB/connection.db.js";
@@ -18,6 +18,7 @@ app.use('/auth' , authenticationController)
 app.use('/user' , userController)
 app.use('/post' , postController)
 app.use('/comment' , commentController)
+app.use('/chat' , chatController)
 
 
 

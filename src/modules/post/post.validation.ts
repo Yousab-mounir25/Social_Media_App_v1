@@ -28,6 +28,20 @@ export const react = (lang:LanguageEnum)=>{
     })
   })
 }
+export const reactOnPost = (lang:LanguageEnum)=>{
+  return z.strictObject({
+   
+      postId:generalValidationFields.id(lang),
+      reaction:z.coerce.number().pipe(z.union([
+        z.literal(ReactionEnum.HAPPY),
+        z.literal(ReactionEnum.LIKE),
+        z.literal(ReactionEnum.SAD),
+        z.literal(ReactionEnum.LOVE),
+      ]))
+
+   
+  })
+}
 export const getPost = (lang:LanguageEnum)=>{
   return z.strictObject({
       postId:generalValidationFields.id(lang)

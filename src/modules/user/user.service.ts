@@ -9,6 +9,7 @@ import { UserRepository } from "../../common/repository/user.repository.js";
 import { FriendRequestRepository } from "../../common/repository/friendRequest.repository.js";
 import { IFriendRequest } from "../../common/interface/freindRequest.interface.js";
 import { FriendRequestStatusEnum } from "../../common/enum/user.enum.js";
+import { IUser } from "../../common/interface/user.interface.js";
 
 
 
@@ -38,6 +39,11 @@ export class UserService {
   await this.tokenService.createRevoketoken({payload})
   return data
 };
+
+async profile(user:HUser):Promise<IUser>{
+  await user.populate([{path:"friends"}])
+  return user.toJSON()
+}
 
 async logout (payload:JwtPayloadType, user:HUser , {action=LogoutEnum.DEVICE}:{action:LogoutEnum}) {
   switch (action) {
